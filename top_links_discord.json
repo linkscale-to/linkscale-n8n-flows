@@ -1,0 +1,146 @@
+{
+  "name": "LinkScale TOP Links + Discord",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "83c0817b-68d5-4c25-be51-fa0448e068a3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://dashboard.linkscale.to/api/v1/stats",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "2025-10-10T07:52:04.193Z"
+            },
+            {
+              "name": "to",
+              "value": "2025-10-17T07:52:04.193Z"
+            },
+            {
+              "name": "traffic_data_type",
+              "value": "urls"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0a7b5617-be21-4450-bd98-ef1f8dba15b3",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "jEAb5hTsAwDNZlpn",
+          "name": "Unnamed credential"
+        },
+        "httpBearerAuth": {
+          "id": "a5WilpzWvL6IeZcb",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=LinkScale 7 days TOP Links :\n\n {{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "a294e413-edc3-48b6-9ce8-a8b4c8656675",
+      "name": "Discord",
+      "webhookId": "2e70239d-13b9-4ac3-9f34-c5d25ba2773e",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "cxwwOh6wMgmC31Zp",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function Node\n// Input: $('HTTP Request').first().json.trafficByUrls\n\nconst traffic = $('HTTP Request').first().json.trafficByUrls || [];\n\nif (!Array.isArray(traffic) || traffic.length === 0) {\n  return [{ json: { text: '⚠️ No traffic data found' } }];\n}\n\n// --- Helper to format numbers ---\nconst formatNumber = (num) => {\n  if (num >= 1_000_000) return (num / 1_000_000).toFixed(2) + 'M';\n  if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';\n  return num.toString();\n};\n\n// --- Sort by clicks ---\nconst sorted = [...traffic].sort((a, b) => (b.clicks || 0) - (a.clicks || 0));\n\n// --- Build output ---\nlet output = `📊 **7 days chart**\\n`;\noutput += '──────────────────────────────\\n';\n\nfor (const item of sorted) {\n  const domain = item.host || 'N/A';\n  const user = item.u || '-';\n  const clicks = formatNumber(item.clicks || 0);\n  output += `${domain} + ${user} - ${clicks}\\n`;\n}\n\n// --- Add summary info ---\nconst totalClicks = sorted.reduce((sum, x) => sum + (x.clicks || 0), 0);\noutput += '──────────────────────────────\\n';\noutput += `Total clicks: ${formatNumber(totalClicks)}\\n`;\noutput += `Total URLs: ${sorted.length}`;\n\nreturn [{ json: { text: output } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "id": "00e86134-0a82-4ffa-bf5f-c64e1eac26b0",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6d4dcfba-9fb3-4a44-ab5e-abf2f63ffb96",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f56cc4c237dd364b85b6bc798d5e529ec6571245d20b160941b09d697af4f711"
+  },
+  "id": "MATXKSNuPgzshdA4",
+  "tags": []
+}
